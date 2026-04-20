@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ticket Booking App</title>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+  <style>
+    body { font-family: Arial; background: #f4f4f4; }
+    .container { width: 500px; margin: auto; text-align: center; }
+    .card { background: white; padding: 20px; margin: 15px 0; border-radius: 10px; }
+    input { display: block; margin: 10px auto; padding: 8px; width: 80%; }
+    button { margin: 5px; padding: 10px; cursor: pointer; }
+    .error { color: red; }
+    .success { color: green; white-space: pre-line; }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+
+const { useState, useEffect } = React;
+
+function App() {
+
+  const [users, setUsers] = useState(JSON.parse(localStorage.getItem("users")) || []);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [page, setPage] = useState("login");
+
+  const eventsData = [
+    { id: 1, name: "Tech Fest", dept: "CSE", date: "25 Apr", venue: "Hall A", price: 100, tickets: 50 },
+    { id: 2, name: "Seminar AI", dept: "IT", date: "28 Apr", venue: "Hall B", price: 150, tickets: 30 }
+  ];
+
+  const [events, setEvents] = useState(JSON.parse(localStorage.getItem("events")) || eventsData);
+
+  useEffect(() => {
+    localStorage.setItem("users", JSON.stringify(users));
+    localStorage.setItem("events", JSON.stringify(events));
+  }, [users, events]);
+
+  if (!currentUser) {
+    return (
+      <div className="container">
+        {page === "login" 
+          ? <Login users={users} setCurrentUser={setCurrentUser} setPage={setPage} />
+          : <Register users={users} setUsers={setUsers} setPage={setPage} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="container">
+      <h2>Welcome {currentUser.name}</h2>
+      <button onClick={() => setCurrentUser(null)}>Logout</button>
+
+      <EventList events={events} setEvents={setEvents} user={currentUser} />
+    </div>
+  );
+}
+
+function Login({ users, setCurrentUser, setPage }) {
+
+  const [form, setForm] = useState({ email: "", password: "" });
+
+  const handleLogin = () => {
+    const user = users.find(u => u.email === form.email && u.password === form.password);
+
+    if (!user) return alert("Invalid credentials");
+
+    setCurrentUser(user);
+  };
+
+  return (
+    <div className="card">
+      <h2>Login</h2>
+
+      <input placeholder="Email" onChange={e => setForm({...form, email: e.target.value})} />
+      <input type="password" placeholder="Password" onChange={e => setForm({...form, password: e.target.value})} />
+
+      <button onClick={handleLogin}>Login</button>
+
+      <p>New user?</p>
+      <button onClick={() => setPage("register")}>Register</button>
+    </div>
+  );
+}
+
+function Register({ users, setUsers, setPage }) {
+
+  const [form, setForm] = useState({ name: "", email: "", password: "" });
+
+  const handleRegister = () => {
+    if (!form.name || !form.email || !form.password) {
+      alert("All fields required");
+      return;
+    }
+
+    if (users.find(u => u.email === form.email)) {
+      alert("User already exists");
+      return;
+    }
+
+    setUsers([...users, form]);
+    alert("Registered Successfully");
+    setPage("login");
+  };
+
+  return (
+    <div className="card">
+      <h2>Register</h2>
+
+      <input placeholder="Name" onChange={e => setForm({...form, name: e.target.value})} />
+      <input placeholder="Email" onChange={e => setForm({...form, email: e.target.value})} />
+      <input type="password" placeholder="Password" onChange={e => setForm({...form, password: e.target.value})} />
+
+      <button onClick={handleRegister}>Register</button>
+
+      <p>Already have account?</p>
+      <button onClick={() => setPage("login")}>Login</button>
+    </div>
+  );
+}
+
+function EventList({ events, setEvents, user }) {
+
+  return (
+    <div>
+      {events.map(event => (
+        <EventCard key={event.id} event={event} events={events} setEvents={setEvents} user={user} />
+      ))}
+    </div>
+  );
+}
+
+function EventCard({ event, events, setEvents, user }) {
+
+  const [tickets, setTickets] = useState("");
+
+  const bookTicket = () => {
+
+    if (!tickets || tickets <= 0) return alert("Enter valid tickets");
+
+    if (tickets > event.tickets) return alert("Not enough tickets");
+
+    const updatedEvents = events.map(e =>
+      e.id === event.id ? { ...e, tickets: e.tickets - tickets } : e
+    );
+
+    setEvents(updatedEvents);
+
+    alert(`Booked Successfully!\n${user.name}\n${event.name}\nTickets: ${tickets}`);
+  };
+
+  return (
+    <div className="card">
+      <h3>{event.name}</h3>
+      <p>{event.dept} | {event.date}</p>
+      <p>{event.venue}</p>
+      <p>Price: ₹{event.price}</p>
+      <p>Available: {event.tickets}</p>
+
+      <input type="number" placeholder="Tickets" onChange={e => setTickets(e.target.value)} />
+      <button onClick={bookTicket}>Book</button>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+</body>
+</html>
